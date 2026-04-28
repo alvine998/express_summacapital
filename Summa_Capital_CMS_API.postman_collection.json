@@ -1,0 +1,1312 @@
+{
+  "info": {
+    "_postman_id": "summa-capital-cms-api",
+    "name": "Summa Capital CMS API",
+    "description": "Full CMS API collection for Summa Capital. Base URL: http://localhost:4004. All authenticated endpoints require Bearer token from Login response.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:4004",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('auth_token', json.data.token);",
+                  "    console.log('Token saved:', json.data.token);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@summacapital.com\",\n  \"password\": \"password123\",\n  \"rememberMe\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Login and get JWT token. Token is auto-saved to collection variable."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "logout"]
+            },
+            "description": "Logout current session. Requires auth."
+          }
+        },
+        {
+          "name": "Me (Get Current User)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Get currently authenticated user info."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@summacapital.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/forgot-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "forgot-password"]
+            },
+            "description": "Request password reset email. Always returns success to prevent enumeration."
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"<reset-token-from-email>\",\n  \"password\": \"newpassword123\",\n  \"confirmPassword\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/reset-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "reset-password"]
+            },
+            "description": "Reset password using token from email. Token valid for 1 hour."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/users?page=1&limit=10&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "", "description": "Search by name or email" }
+              ]
+            },
+            "description": "Get paginated list of users."
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/users/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@summacapital.com\",\n  \"password\": \"password123\",\n  \"phone\": \"08123456789\",\n  \"role\": \"Staff\",\n  \"status\": \"Aktif\",\n  \"joinDate\": \"2026-01-15\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users"]
+            },
+            "description": "Create a new user. role: Admin | Manager | Staff. status: Aktif | Nonaktif."
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe Updated\",\n  \"email\": \"john@summacapital.com\",\n  \"phone\": \"08199999999\",\n  \"role\": \"Manager\",\n  \"status\": \"Aktif\",\n  \"joinDate\": \"2026-01-15\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/users/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/users/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update User Role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Manager\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/users/1/role",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "1", "role"]
+            },
+            "description": "Update user role only. role: Admin | Manager | Staff."
+          }
+        },
+        {
+          "name": "Export Users (Excel)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/users/export/excel",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "export", "excel"]
+            },
+            "description": "Download all users as Excel file."
+          }
+        },
+        {
+          "name": "Import Users (Excel)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Excel file (.xlsx) with user data"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/users/import/excel",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "import", "excel"]
+            },
+            "description": "Import users from Excel file."
+          }
+        },
+        {
+          "name": "Download Import Template",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/users/import/template",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "users", "import", "template"]
+            },
+            "description": "Download Excel template for user import."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public — Assets",
+      "item": [
+        {
+          "name": "List Assets (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/assets?page=1&limit=10&type=&status=Publish&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "assets"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "type", "value": "", "description": "Filter by asset type" },
+                { "key": "status", "value": "Publish", "description": "Publish | Active | Upcoming | Closed" },
+                { "key": "search", "value": "" }
+              ]
+            },
+            "description": "Public endpoint. Returns published/active assets only."
+          }
+        },
+        {
+          "name": "Get Asset (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/assets/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "assets", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Assets",
+      "item": [
+        {
+          "name": "List Assets (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/assets?page=1&limit=10&status=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "assets"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "", "description": "Pending | Publish | Rejected | Active | Upcoming | Closed" },
+                { "key": "search", "value": "" }
+              ]
+            },
+            "description": "Admin: list all assets including Pending and Rejected."
+          }
+        },
+        {
+          "name": "Create Asset",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Gedung Perkantoran Jakarta Selatan", "type": "text" },
+                { "key": "type", "value": "Gedung Perkantoran", "type": "text", "description": "Rumah | Apartemen | Ruko | Tanah | Gedung Perkantoran | Hotel | Villa | Warehouse | Kios | SPBU | Lainnya | Mixed Use" },
+                { "key": "description", "value": "Gedung perkantoran strategis di Jaksel", "type": "text" },
+                { "key": "openingPrice", "value": "5000000000", "type": "text" },
+                { "key": "estimate", "value": "6000000000", "type": "text" },
+                { "key": "deadline", "value": "2026-12-31", "type": "text" },
+                { "key": "location", "value": "Jakarta Selatan", "type": "text" },
+                { "key": "coordinates", "value": "-6.2615,106.8106", "type": "text" },
+                { "key": "fieldArea", "value": "500", "type": "text" },
+                { "key": "buildingArea", "value": "1200", "type": "text" },
+                { "key": "badge", "value": "Hot", "type": "text" },
+                { "key": "images", "src": [], "type": "file", "description": "Upload multiple images (jpeg/png/webp)" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/assets",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "assets"]
+            }
+          }
+        },
+        {
+          "name": "Update Asset",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Gedung Updated", "type": "text" },
+                { "key": "openingPrice", "value": "5500000000", "type": "text" },
+                { "key": "images", "src": [], "type": "file", "description": "New images (replaces existing)" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/assets/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "assets", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Asset",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/assets/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "assets", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Asset Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Publish\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/assets/1/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "assets", "1", "status"]
+            },
+            "description": "status: Pending | Publish | Rejected | Active | Upcoming | Closed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public — Early Access",
+      "item": [
+        {
+          "name": "List Early Access (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/early-access?page=1&limit=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "early-access"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Early Access (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/early-access/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "early-access", "1"]
+            }
+          }
+        },
+        {
+          "name": "Register for Early Access",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi@example.com\",\n  \"phone\": \"081234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/early-access/1/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "early-access", "1", "register"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Early Access",
+      "item": [
+        {
+          "name": "List Early Access (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/early-access?page=1&limit=10&status=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "early-access"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "", "description": "Active | Closed" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Early Access",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Apartemen Premium Serpong", "type": "text" },
+                { "key": "description", "value": "Hunian eksklusif dengan fasilitas lengkap", "type": "text" },
+                { "key": "type", "value": "Apartemen", "type": "text" },
+                { "key": "location", "value": "Serpong, Tangerang Selatan", "type": "text" },
+                { "key": "area", "value": "5 Ha", "type": "text" },
+                { "key": "estimate", "value": "800000000", "type": "text" },
+                { "key": "projectedEstimate", "value": "1200000000", "type": "text" },
+                { "key": "return", "value": "15%", "type": "text" },
+                { "key": "deadline", "value": "2026-12-31", "type": "text" },
+                { "key": "status", "value": "Active", "type": "text" },
+                { "key": "images", "src": [], "type": "file" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/early-access",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "early-access"]
+            }
+          }
+        },
+        {
+          "name": "Update Early Access",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Apartemen Premium Updated", "type": "text" },
+                { "key": "status", "value": "Active", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/early-access/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "early-access", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Early Access",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/early-access/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "early-access", "1"]
+            }
+          }
+        },
+        {
+          "name": "List Registrations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/early-access/1/registrations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "early-access", "1", "registrations"]
+            },
+            "description": "Get all registrations for a specific early access item."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public — Articles",
+      "item": [
+        {
+          "name": "List Articles (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/articles?page=1&limit=10&category=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "articles"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "category", "value": "", "description": "Investasi | Properti | Lelang | Berita | Tips | Edukasi" },
+                { "key": "search", "value": "" }
+              ]
+            },
+            "description": "Returns only Published articles."
+          }
+        },
+        {
+          "name": "Get Article (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/articles/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "articles", "1"]
+            },
+            "description": "Returns article and increments view count."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Articles",
+      "item": [
+        {
+          "name": "List Articles (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/articles?page=1&limit=10&status=&category=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "articles"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "", "description": "Draft | Published" },
+                { "key": "category", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Article",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Tren Investasi Properti 2026", "type": "text" },
+                { "key": "excerpt", "value": "Investasi properti semakin menarik di tahun 2026.", "type": "text" },
+                { "key": "content", "value": "<p>Konten artikel lengkap disini...</p>", "type": "text" },
+                { "key": "category", "value": "Investasi", "type": "text", "description": "Investasi | Properti | Lelang | Berita | Tips | Edukasi" },
+                { "key": "author", "value": "Tim Summa Capital", "type": "text" },
+                { "key": "tags", "value": "investasi,properti,2026", "type": "text" },
+                { "key": "readTime", "value": "5 menit", "type": "text" },
+                { "key": "status", "value": "Draft", "type": "text" },
+                { "key": "image", "src": "", "type": "file", "description": "Single cover image" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/articles",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "articles"]
+            }
+          }
+        },
+        {
+          "name": "Update Article",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Tren Investasi Properti 2026 (Updated)", "type": "text" },
+                { "key": "status", "value": "Published", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/articles/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "articles", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Article",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/articles/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "articles", "1"]
+            }
+          }
+        },
+        {
+          "name": "Toggle Article Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/articles/1/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "articles", "1", "status"]
+            },
+            "description": "Toggles article between Draft and Published."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public — Gallery",
+      "item": [
+        {
+          "name": "List Gallery (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/gallery?page=1&limit=12&category=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gallery"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "12" },
+                { "key": "category", "value": "" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Gallery",
+      "item": [
+        {
+          "name": "List Gallery (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/gallery?page=1&limit=10&category=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "gallery"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "category", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Gallery Item",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/gallery/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "gallery", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Gallery",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Proyek Apartemen Serpong", "type": "text" },
+                { "key": "category", "value": "Proyek", "type": "text" },
+                { "key": "images", "src": [], "type": "file", "description": "Upload up to 10 images" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/gallery",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "gallery"]
+            }
+          }
+        },
+        {
+          "name": "Update Gallery",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Proyek Apartemen Serpong (Updated)", "type": "text" },
+                { "key": "category", "value": "Proyek", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/office/gallery/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "gallery", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Gallery",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/gallery/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "gallery", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public — Messages",
+      "item": [
+        {
+          "name": "Submit Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Siti Rahayu\",\n  \"email\": \"siti@example.com\",\n  \"phone\": \"081234567890\",\n  \"subject\": \"Informasi Properti\",\n  \"message\": \"Saya ingin mendapatkan informasi lebih lanjut mengenai properti yang tersedia.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/messages",
+              "host": ["{{base_url}}"],
+              "path": ["api", "messages"]
+            },
+            "description": "subject: Informasi Properti | Kerjasama | Keluhan | Saran | Lainnya"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Messages",
+      "item": [
+        {
+          "name": "List Messages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/messages?page=1&limit=10&subject=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "messages"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "subject", "value": "", "description": "Informasi Properti | Kerjasama | Keluhan | Saran | Lainnya" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Message",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/messages/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "messages", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Message",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/messages/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "messages", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Activity Log",
+      "item": [
+        {
+          "name": "List Activity Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/activity-log?page=1&limit=20&type=&user=&date=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "activity-log"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "type", "value": "", "description": "LOGIN | LOGOUT | CREATE_USER | UPDATE_USER | DELETE_USER | etc." },
+                { "key": "user", "value": "", "description": "Filter by user name" },
+                { "key": "date", "value": "", "description": "today | week | month | all" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Activity Log",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/activity-log/export?format=csv",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "activity-log", "export"],
+              "query": [
+                { "key": "format", "value": "csv", "description": "csv | json" }
+              ]
+            },
+            "description": "Export activity log as CSV or JSON file."
+          }
+        },
+        {
+          "name": "Clear Activity Log",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/activity-log",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "activity-log"]
+            },
+            "description": "Truncate all activity logs. Irreversible."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Dashboard",
+      "item": [
+        {
+          "name": "Get Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/dashboard/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "dashboard", "stats"]
+            },
+            "description": "Returns: activeAssets, registeredUsers, totalAUM, newMessages (last 7 days)."
+          }
+        },
+        {
+          "name": "Get Asset Trends",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/dashboard/asset-trends",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "dashboard", "asset-trends"]
+            },
+            "description": "Cumulative asset count for last 6 months."
+          }
+        },
+        {
+          "name": "Get Asset Distribution",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/dashboard/asset-distribution",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "dashboard", "asset-distribution"]
+            },
+            "description": "Asset count grouped by status."
+          }
+        },
+        {
+          "name": "Get User Growth",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/office/dashboard/user-growth",
+              "host": ["{{base_url}}"],
+              "path": ["api", "office", "dashboard", "user-growth"]
+            },
+            "description": "New user registrations per month for last 6 months."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Office — Settings",
+      "item": [
+        {
+          "name": "Company Profile",
+          "item": [
+            {
+              "name": "Get Profile",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/profile",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "profile"]
+                }
+              }
+            },
+            {
+              "name": "Update Profile",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"PT Summa Capital Indonesia\",\n  \"slogan\": \"Investasi Cerdas, Masa Depan Cerah\",\n  \"vision\": \"Menjadi perusahaan investasi properti terpercaya di Indonesia\",\n  \"mission\": \"Memberikan layanan investasi properti terbaik\",\n  \"values\": \"Integritas, Profesionalisme, Inovasi\",\n  \"ourStory\": \"Didirikan pada 2020, Summa Capital hadir untuk...\",\n  \"address\": \"Jl. Sudirman No. 123, Jakarta Selatan\",\n  \"phone\": \"021-12345678\",\n  \"email\": \"info@summacapital.com\",\n  \"established\": \"2020\",\n  \"yearHistory\": [{\"year\": \"2020\", \"event\": \"Perusahaan didirikan\"}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/profile",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "profile"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Organization Members",
+          "item": [
+            {
+              "name": "List Org Members",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/organization",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "organization"]
+                }
+              }
+            },
+            {
+              "name": "Create Org Member",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "name", "value": "Dr. Ahmad Fauzi", "type": "text" },
+                    { "key": "position", "value": "Chief Executive Officer", "type": "text" },
+                    { "key": "description", "value": "Memimpin perusahaan sejak 2020", "type": "text" },
+                    { "key": "order", "value": "1", "type": "text" },
+                    { "key": "photo", "src": "", "type": "file" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/organization",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "organization"]
+                }
+              }
+            },
+            {
+              "name": "Update Org Member",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "name", "value": "Dr. Ahmad Fauzi Updated", "type": "text" },
+                    { "key": "position", "value": "CEO & Founder", "type": "text" },
+                    { "key": "order", "value": "1", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/organization/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "organization", "1"]
+                }
+              }
+            },
+            {
+              "name": "Delete Org Member",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/organization/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "organization", "1"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Services",
+          "item": [
+            {
+              "name": "List Services",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/services",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "services"]
+                }
+              }
+            },
+            {
+              "name": "Create Service",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Konsultasi Investasi\",\n  \"description\": \"Dapatkan saran investasi terbaik dari tim ahli kami\",\n  \"icon\": \"icon-consult\",\n  \"order\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/services",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "services"]
+                }
+              }
+            },
+            {
+              "name": "Update Service",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Konsultasi Investasi Pro\",\n  \"description\": \"Layanan konsultasi premium\",\n  \"icon\": \"icon-consult-pro\",\n  \"order\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/services/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "services", "1"]
+                }
+              }
+            },
+            {
+              "name": "Delete Service",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/services/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "services", "1"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Know Us Channels",
+          "item": [
+            {
+              "name": "List Know Us",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/know-us",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "know-us"]
+                }
+              }
+            },
+            {
+              "name": "Create Know Us",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Instagram\",\n  \"description\": \"Follow kami di Instagram @summacapital\",\n  \"icon\": \"icon-instagram\",\n  \"order\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/know-us",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "know-us"]
+                }
+              }
+            },
+            {
+              "name": "Update Know Us",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Instagram\",\n  \"description\": \"Updated description\",\n  \"icon\": \"icon-instagram\",\n  \"order\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/know-us/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "know-us", "1"]
+                }
+              }
+            },
+            {
+              "name": "Delete Know Us",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/know-us/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "know-us", "1"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Benefits",
+          "item": [
+            {
+              "name": "List Benefits",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/benefits",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "benefits"]
+                }
+              }
+            },
+            {
+              "name": "Create Benefit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Return Kompetitif\",\n  \"module\": \"Home\",\n  \"description\": \"Dapatkan return investasi yang kompetitif\",\n  \"icon\": \"icon-return\",\n  \"order\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/benefits",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "benefits"]
+                },
+                "description": "module: Home | Auction | Early Access"
+              }
+            },
+            {
+              "name": "Update Benefit",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Return Kompetitif\",\n  \"module\": \"Auction\",\n  \"description\": \"Updated description\",\n  \"icon\": \"icon-return\",\n  \"order\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/benefits/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "benefits", "1"]
+                }
+              }
+            },
+            {
+              "name": "Delete Benefit",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+                "url": {
+                  "raw": "{{base_url}}/api/office/settings/benefits/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "office", "settings", "benefits", "1"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Check if server is running."
+          }
+        }
+      ]
+    }
+  ]
+}

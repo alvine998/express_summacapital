@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "4004:4004"
+    env_file: .env
+    environment:
+      PORT: 4004
+      DB_HOST: host.docker.internal
+    volumes:
+      - uploads_data:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  uploads_data:

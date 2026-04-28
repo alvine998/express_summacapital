@@ -2,7 +2,7 @@ const { Router } = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { getAll, getOne, create, update, remove, exportUsers, importUsers } = require('../controllers/user.controller');
+const { getAll, getOne, create, update, remove, updateRole, exportUsers, importUsers } = require('../controllers/user.controller');
 const { generateSampleTemplate } = require('../utils/generate-template');
 const authMiddleware = require('../utils/auth.middleware');
 
@@ -41,6 +41,7 @@ router.get('/:id', authMiddleware, getOne);
 router.post('/', authMiddleware, create);
 router.put('/:id', authMiddleware, update);
 router.delete('/:id', authMiddleware, remove);
+router.patch('/:id/role', authMiddleware, updateRole);
 
 // Export and Import routes
 router.get('/export/excel', authMiddleware, exportUsers);

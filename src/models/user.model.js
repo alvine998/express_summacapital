@@ -15,13 +15,38 @@ const User = sequelize.define('User', {
     type: DataTypes.STRING,
     allowNull: false,
     unique: true,
-    validate: {
-      isEmail: true,
-    },
+    validate: { isEmail: true },
   },
   password: {
     type: DataTypes.STRING,
     allowNull: false,
+  },
+  phone: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  role: {
+    type: DataTypes.ENUM('Admin', 'Manager', 'Staff'),
+    allowNull: false,
+    defaultValue: 'Staff',
+  },
+  status: {
+    type: DataTypes.ENUM('Aktif', 'Nonaktif'),
+    allowNull: false,
+    defaultValue: 'Aktif',
+  },
+  joinDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+    defaultValue: DataTypes.NOW,
+  },
+  resetToken: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  resetTokenExpiry: {
+    type: DataTypes.DATE,
+    allowNull: true,
   },
 });
 

@@ -2,6 +2,8 @@ const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
 const User = require("../models/user.model");
 const { exportUsersToExcel, importUsersFromExcel, validateUserData } = require("../utils/excel");
+const { logActivity } = require("../utils/activity-log.helper");
+const R = require('../utils/response');
 const fs = require("fs");
 const path = require("path");
 
@@ -29,17 +31,9 @@ const getAll = async (req, res) => {
       order: [["createdAt", "DESC"]],
     });
 
-    res.json({
-      data: rows,
-      meta: {
-        total: count,
-        page,
-        limit,
-        totalPages: Math.ceil(count / limit),
-      },
-    });
+    return R.paginated(res, { count, rows }, page, limit);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return R.serverError(res, err);
   }
 };
 
@@ -48,63 +42,122 @@ const getOne = async (req, res) => {
     const user = await User.findByPk(req.params.id, {
       attributes: { exclude: ["password"] },
     });
-    if (!user) return res.status(404).json({ message: "User not found" });
-    res.json(user);
+    if (!user) return R.notFound(res, 'User not found');
+    return R.ok(res, user);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return R.serverError(res, err);
   }
 };
 
 const create = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, phone, role, status, joinDate } = req.body;
+    if (!name || !email || !password) {
+      return R.badRequest(res, 'name, email, and password are required');
+    }
+    if (password.length < 6) {
+      return R.badRequest(res, 'Password must be at least 6 characters');
+    }
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({ name, email, password: hashedPassword });
+    const user = await User.create({
+      name, email, password: hashedPassword,
+      phone, role, status, joinDate: joinDate || new Date(),
+    });
     const { password: _, ...data } = user.toJSON();
-    res.status(201).json(data);
+    await logActivity({
+      type: 'CREATE_USER',
+      label: `Created user ${user.name}`,
+      user: req.user?.name,
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      details: { userName: user.name, userEmail: user.email, userRole: user.role },
+    });
+    return R.created(res, data);
   } catch (err) {
-    if (err.name === "SequelizeUniqueConstraintError") {
-      return res.status(409).json({ message: "Email already in use" });
-    }
-    if (err.name === "SequelizeValidationError") {
-      return res
-        .status(400)
-        .json({ message: err.errors.map((e) => e.message) });
-    }
-    res.status(500).json({ message: err.message });
+    if (err.name === 'SequelizeUniqueConstraintError') return R.conflict(res, 'Email already in use');
+    if (err.name === 'SequelizeValidationError') return R.validationError(res, err);
+    return R.serverError(res, err);
   }
 };
 
 const update = async (req, res) => {
   try {
     const user = await User.findByPk(req.params.id);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!user) return R.notFound(res, 'User not found');
 
-    const { name, email, password } = req.body;
-    await user.update({ name, email, password });
+    const { name, email, password, phone, role, status, joinDate } = req.body;
+    const updateData = { name, email, phone, role, status, joinDate };
+
+    if (password) {
+      if (password.length < 6) {
+        return R.badRequest(res, 'Password must be at least 6 characters');
+      }
+      updateData.password = await bcrypt.hash(password, 10);
+    }
+
+    await user.update(updateData);
     const { password: _, ...data } = user.toJSON();
-    res.json(data);
+    await logActivity({
+      type: 'UPDATE_USER',
+      label: `Updated user ${user.name}`,
+      user: req.user?.name,
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      details: { userName: user.name, userEmail: user.email },
+    });
+    return R.ok(res, data);
   } catch (err) {
-    if (err.name === "SequelizeUniqueConstraintError") {
-      return res.status(409).json({ message: "Email already in use" });
-    }
-    if (err.name === "SequelizeValidationError") {
-      return res
-        .status(400)
-        .json({ message: err.errors.map((e) => e.message) });
-    }
-    res.status(500).json({ message: err.message });
+    if (err.name === 'SequelizeUniqueConstraintError') return R.conflict(res, 'Email already in use');
+    if (err.name === 'SequelizeValidationError') return R.validationError(res, err);
+    return R.serverError(res, err);
   }
 };
 
 const remove = async (req, res) => {
   try {
     const user = await User.findByPk(req.params.id);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!user) return R.notFound(res, 'User not found');
     await user.destroy();
-    res.status(204).send();
+    await logActivity({
+      type: 'DELETE_USER',
+      label: `Deleted user ${user.name}`,
+      user: req.user?.name,
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      details: { userName: user.name, userEmail: user.email },
+    });
+    return R.noContent(res);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return R.serverError(res, err);
+  }
+};
+
+const updateRole = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) return R.notFound(res, 'User not found');
+
+    const { role } = req.body;
+    const validRoles = ['Admin', 'Manager', 'Staff'];
+    if (!role || !validRoles.includes(role)) {
+      return R.badRequest(res, `Role must be one of: ${validRoles.join(', ')}`);
+    }
+
+    const previousRole = user.role;
+    await user.update({ role });
+    await logActivity({
+      type: 'UPDATE_USER_ROLE',
+      label: `Changed role of ${user.name} from ${previousRole} to ${role}`,
+      user: req.user?.name,
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      details: { userName: user.name, previousRole, newRole: role },
+    });
+
+    const { password: _, ...data } = user.toJSON();
+    return R.ok(res, data);
+  } catch (err) {
+    return R.serverError(res, err);
   }
 };
 
@@ -116,7 +169,7 @@ const exportUsers = async (req, res) => {
     });
 
     if (users.length === 0) {
-      return res.status(404).json({ message: "No users found to export" });
+      return R.notFound(res, 'No users found to export');
     }
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-").split("T")[0];
@@ -134,18 +187,18 @@ const exportUsers = async (req, res) => {
       });
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return R.serverError(res, err);
   }
 };
 
 const importUsers = async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
+      return R.badRequest(res, 'No file uploaded');
     }
 
-    if (!req.file.mimetype.includes("spreadsheet") && !req.file.originalname.endsWith(".xlsx")) {
-      return res.status(400).json({ message: "File must be an Excel file (.xlsx)" });
+    if (!req.file.mimetype.includes('spreadsheet') && !req.file.originalname.endsWith('.xlsx')) {
+      return R.badRequest(res, 'File must be an Excel file (.xlsx)');
     }
 
     // Import users from Excel
@@ -154,11 +207,8 @@ const importUsers = async (req, res) => {
     // Validate data
     const validation = validateUserData(usersData);
     if (!validation.isValid) {
-      fs.unlinkSync(req.file.path); // Clean up uploaded file
-      return res.status(400).json({ 
-        message: "Validation failed", 
-        errors: validation.errors 
-      });
+      fs.unlinkSync(req.file.path);
+      return R.badRequest(res, 'Validation failed', validation.errors);
     }
 
     // Check for duplicate emails
@@ -173,10 +223,7 @@ const importUsers = async (req, res) => {
 
     if (duplicates.length > 0) {
       fs.unlinkSync(req.file.path);
-      return res.status(409).json({
-        message: "Some users already exist",
-        duplicates: duplicates.map(u => u.email),
-      });
+      return R.conflict(res, 'Some users already exist');
     }
 
     // Hash passwords and create users
@@ -211,19 +258,13 @@ const importUsers = async (req, res) => {
     // Clean up uploaded file
     fs.unlinkSync(req.file.path);
 
-    res.status(201).json({
-      message: "Import completed",
-      created: createdUsers.length,
-      failed: errors.length,
-      data: createdUsers,
-      errors: errors.length > 0 ? errors : undefined,
-    });
+    return R.created(res, { message: 'Import completed', created: createdUsers.length, failed: errors.length, data: createdUsers, errors: errors.length > 0 ? errors : undefined });
   } catch (err) {
     if (req.file && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
-    res.status(500).json({ message: err.message });
+    return R.serverError(res, err);
   }
 };
 
-module.exports = { getAll, getOne, create, update, remove, exportUsers, importUsers };
+module.exports = { getAll, getOne, create, update, remove, updateRole, exportUsers, importUsers };
